@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 type Playlist = {
   id: string;
@@ -370,7 +370,7 @@ export function RoomWorkspace({ roomCode, currentSpotifyUserId }: Props) {
             {playlists.length === 0 ? <option value="">No playlists found</option> : null}
             {playlists.map((playlist) => (
               <option key={playlist.id} value={playlist.id}>
-                {playlist.name} ({playlist.tracksTotal} tracks)
+                {playlist.name}
               </option>
             ))}
           </select>
@@ -441,95 +441,156 @@ export function RoomWorkspace({ roomCode, currentSpotifyUserId }: Props) {
         {comparisons.length === 0 ? (
           <p className="mt-5 text-sm text-zinc-400">No comparison data yet.</p>
         ) : (
-          <div className="mt-5 overflow-x-auto rounded-xl border border-zinc-800">
-            <table className="min-w-full divide-y divide-zinc-800 text-sm">
-              <thead className="bg-zinc-950/70 text-zinc-300">
-                <tr>
-                  <th className="px-4 py-3 text-left font-medium">Pair</th>
-                  <th className="px-4 py-3 text-left font-medium">Similarity</th>
-                  <th className="px-4 py-3 text-left font-medium">Overlap</th>
-                  <th className="px-4 py-3 text-left font-medium">Union</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800 text-zinc-100">
-                {comparisons.map((comparison) => (
-                  <Fragment key={`${comparison.leftUserId}-${comparison.rightUserId}`}>
-                    <tr>
-                      <td className="px-4 py-3">
-                        {comparison.leftName} vs {comparison.rightName}
-                      </td>
-                      <td className="px-4 py-3 font-semibold text-emerald-300">
-                        {formatPercent(comparison.jaccard)}
-                      </td>
-                      <td className="px-4 py-3">{comparison.overlapCount}</td>
-                      <td className="px-4 py-3">{comparison.unionCount}</td>
-                    </tr>
-                    <tr className="bg-zinc-950/40">
-                      <td className="px-4 py-3 text-xs text-zinc-300" colSpan={4}>
+          <div className="mt-5 space-y-4">
+            {comparisons.map((comparison) => (
+              <article
+                className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-5"
+                key={`${comparison.leftUserId}-${comparison.rightUserId}`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.14em] text-zinc-400">Pair</p>
+                    <h4 className="mt-1 text-lg font-semibold text-zinc-100">
+                      {comparison.leftName}
+                      <span className="mx-2 text-zinc-500">vs</span>
+                      {comparison.rightName}
+                    </h4>
+                  </div>
+                  <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-right">
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-emerald-200">
+                      Similarity
+                    </p>
+                    <p className="text-2xl font-semibold text-emerald-300">
+                      {formatPercent(comparison.jaccard)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2">
+                    <p className="text-[11px] uppercase tracking-[0.12em] text-zinc-400">
+                      Shared songs
+                    </p>
+                    <p className="mt-1 text-lg font-semibold text-zinc-100">
+                      {comparison.overlapTrackCount ?? comparison.overlapCount}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2">
+                    <p className="text-[11px] uppercase tracking-[0.12em] text-zinc-400">
+                      Song union
+                    </p>
+                    <p className="mt-1 text-lg font-semibold text-zinc-100">
+                      {comparison.unionCount}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2">
+                    <p className="text-[11px] uppercase tracking-[0.12em] text-zinc-400">
+                      Shared artists
+                    </p>
+                    <p className="mt-1 text-lg font-semibold text-zinc-100">
+                      {comparison.overlapArtistCount ?? 0}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid gap-4 xl:grid-cols-2">
+                  <section className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <h5 className="text-sm font-semibold text-zinc-100">Shared songs</h5>
+                      {comparison.overlapTrackCount !== undefined ? (
+                        <span className="rounded-full border border-zinc-700 px-2 py-0.5 text-xs text-zinc-300">
+                          {comparison.overlapTrackCount}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {comparison.overlapTracks && comparison.overlapTracks.length > 0 ? (
+                      <div className="mt-3 max-h-60 space-y-2 overflow-auto pr-1">
+                        {comparison.overlapTracks.map((track) => (
+                          <div
+                            className="rounded-md border border-zinc-800 bg-zinc-950/60 px-3 py-2"
+                            key={track.id}
+                          >
+                            <p className="text-sm font-medium text-zinc-100">{track.name}</p>
+                            <p className="mt-0.5 text-xs text-zinc-400">
+                              {track.artists.join(", ") || "Unknown artist"}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-sm text-zinc-400">
+                        No overlapping songs for this pair.
+                      </p>
+                    )}
+
+                    {comparison.overlapTracksTruncated ? (
+                      <p className="mt-3 text-xs text-zinc-500">Showing first 25 shared songs.</p>
+                    ) : null}
+                  </section>
+
+                  <section className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4">
+                    <div>
+                      <div className="flex items-center justify-between gap-3">
+                        <h5 className="text-sm font-semibold text-zinc-100">Overlapping artists</h5>
                         {comparison.overlapArtistCount !== undefined ? (
-                          <p>
-                            Overlapping artists: {comparison.overlapArtistCount}
-                            {comparison.overlapArtistsTruncated ? " (showing top 12)" : ""}
-                          </p>
-                        ) : (
-                          <p>Overlapping artists: run comparison to view details.</p>
-                        )}
-
-                        {comparison.overlapArtists && comparison.overlapArtists.length > 0 ? (
-                          <p className="mt-1">
-                            Top shared artists:{" "}
-                            {comparison.overlapArtists
-                              .map(
-                                (artist) =>
-                                  `${artist.name} (${artist.leftCount}+${artist.rightCount})`
-                              )
-                              .join(", ")}
-                          </p>
+                          <span className="rounded-full border border-zinc-700 px-2 py-0.5 text-xs text-zinc-300">
+                            {comparison.overlapArtistCount}
+                          </span>
                         ) : null}
+                      </div>
 
-                        {comparison.topArtistsCombined &&
-                        comparison.topArtistsCombined.length > 0 ? (
-                          <p className="mt-1">
-                            Most popular artists combined:{" "}
-                            {comparison.topArtistsCombined
-                              .map((artist) =>
-                                artist.leftCount > 0 && artist.rightCount > 0
-                                  ? `${artist.name} (${artist.leftCount}+${artist.rightCount})`
-                                  : `${artist.name} (${artist.combinedCount})`
-                              )
-                              .join(", ")}
-                            {comparison.topArtistsCombinedTruncated
-                              ? " (showing top 12)"
-                              : ""}
-                          </p>
-                        ) : null}
+                      {comparison.overlapArtists && comparison.overlapArtists.length > 0 ? (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {comparison.overlapArtists.map((artist) => (
+                            <span
+                              className="rounded-full border border-emerald-800/60 bg-emerald-950/40 px-2.5 py-1 text-xs text-emerald-100"
+                              key={artist.name}
+                            >
+                              {artist.name} ({artist.leftCount}+{artist.rightCount})
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-3 text-sm text-zinc-400">
+                          No shared artists found between these playlists.
+                        </p>
+                      )}
 
-                        {comparison.overlapTrackCount !== undefined ? (
-                          <p className="mt-2">
-                            Overlapping songs: {comparison.overlapTrackCount}
-                            {comparison.overlapTracksTruncated ? " (showing first 25)" : ""}
-                          </p>
-                        ) : null}
+                      {comparison.overlapArtistsTruncated ? (
+                        <p className="mt-3 text-xs text-zinc-500">Showing top 12 shared artists.</p>
+                      ) : null}
+                    </div>
 
-                        {comparison.overlapTracks && comparison.overlapTracks.length > 0 ? (
-                          <p className="mt-1">
-                            Shared songs:{" "}
-                            {comparison.overlapTracks
-                              .map(
-                                (track) =>
-                                  `${track.name} - ${track.artists.join(", ")}`
-                              )
-                              .join("; ")}
-                          </p>
-                        ) : comparison.overlapTrackCount === 0 ? (
-                          <p className="mt-1">No overlapping songs for this pair.</p>
-                        ) : null}
-                      </td>
-                    </tr>
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
+                    <div className="mt-4 border-t border-zinc-800 pt-4">
+                      <h5 className="text-sm font-semibold text-zinc-100">Top artists combined</h5>
+                      {comparison.topArtistsCombined && comparison.topArtistsCombined.length > 0 ? (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {comparison.topArtistsCombined.map((artist) => (
+                            <span
+                              className="rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200"
+                              key={artist.name}
+                            >
+                              {artist.name} ({artist.combinedCount})
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-3 text-sm text-zinc-400">
+                          Run comparison to see combined artist popularity.
+                        </p>
+                      )}
+
+                      {comparison.topArtistsCombinedTruncated ? (
+                        <p className="mt-3 text-xs text-zinc-500">
+                          Showing top 12 combined artists.
+                        </p>
+                      ) : null}
+                    </div>
+                  </section>
+                </div>
+              </article>
+            ))}
           </div>
         )}
       </div>

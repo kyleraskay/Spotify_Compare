@@ -21,7 +21,7 @@ export async function GET() {
     const playlists = await fetchCurrentUserPlaylists(context.spotifyAccessToken);
     const ownedPlaylists = playlists
       .filter((playlist) => playlist.ownerId === context.spotifyUserId)
-      .sort((a, b) => b.tracksTotal - a.tracksTotal)
+      .sort((a, b) => a.name.localeCompare(b.name))
       .map((playlist) => ({
         id: playlist.id,
         name: playlist.name,

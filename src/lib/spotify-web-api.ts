@@ -78,7 +78,9 @@ export async function fetchCurrentUserPlaylists(
   accessToken: string
 ): Promise<SpotifyPlaylist[]> {
   const playlists: SpotifyPlaylist[] = [];
-  let nextUrl: string | null = "https://api.spotify.com/v1/me/playlists?limit=50";
+  let nextUrl: string | null =
+    "https://api.spotify.com/v1/me/playlists?limit=50" +
+    "&fields=items(id,name,owner(id,display_name),tracks(total)),next";
 
   while (nextUrl) {
     const playlistsPage: SpotifyPlaylistsPage = await spotifyGet<SpotifyPlaylistsPage>(
@@ -87,12 +89,17 @@ export async function fetchCurrentUserPlaylists(
     );
 
     for (const playlist of playlistsPage.items) {
+      const tracksTotal =
+        typeof playlist.tracks?.total === "number" && Number.isFinite(playlist.tracks.total)
+          ? playlist.tracks.total
+          : 0;
+
       playlists.push({
         id: playlist.id,
         name: playlist.name,
         ownerId: playlist.owner.id,
         ownerName: playlist.owner.display_name ?? playlist.owner.id,
-        tracksTotal: playlist.tracks?.total ?? 0,
+        tracksTotal,
       });
     }
 
